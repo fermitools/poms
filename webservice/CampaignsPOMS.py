@@ -872,9 +872,9 @@ class CampaignsPOMS:
             c_s.updated = datetime.now(utc)
             c_s.vo_role = "Production" if ctx.role == "production" else "Analysis"
             c_s.creator_role = ctx.role
-            c_s.dataset = "",
-            c_s.data_dispatcher_dataset_query = None,
-            c_s.data_dispatcher_project_id = None,
+            c_s.dataset = ""
+            c_s.data_dispatcher_dataset_query = None
+            c_s.data_dispatcher_project_id = None
             c_s.login_setup_id = l_t.login_setup_id
             c_s.software_version = ""
             c_s.campaign_stage_type = "regular"

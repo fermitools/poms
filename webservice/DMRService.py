@@ -768,7 +768,7 @@ class DMRService:
             if project_index_queries.get(project_id,None) and "project_id:" not in project_index_queries[project_id]:
                 file_handles=[]
                 is_project_submission = False
-                mc_query = dd_project.named_dataset if self.is_query(dd_project.named_dataset) else "files from %s" % dd_project.named_dataset,
+                mc_query = dd_project.named_dataset if self.is_query(dd_project.named_dataset) else "files from %s" % dd_project.named_dataset
             else:
                 is_project_submission = True
                 project_info = cherrypy.session["Shrek"]["dd_client"].get_project(project_id, True, True)
