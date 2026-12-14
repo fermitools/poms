@@ -184,6 +184,37 @@ def urlencode_filter(s):
     return Markup(s)
 
 
+class _KeepMissing(dict):
+    """dict for %-formatting that leaves unknown %(name)s placeholders as-is"""
+
+    def __missing__(self, key):
+        return "%%(%s)s" % key
+
+
+def keyword_format_filter(value, keywords=None, **extra):
+    """
+    Display-only version of the %(name)s substitution done at launch time.
+    Fills in campaign keywords plus any extra values (e.g. version=...);
+    names that are only known at launch time are left as literal %(name)s
+    rather than raising KeyError and failing the whole page.
+    Lists/tuples (e.g. param_overrides pairs) are formatted element-wise.
+    """
+    fmt = _KeepMissing(keywords or {})
+    fmt.update(extra)
+
+    def one(s):
+        if not isinstance(s, str) or "%(" not in s:
+            return s
+        try:
+            return s % fmt
+        except (ValueError, TypeError):
+            return s
+
+    if isinstance(value, (list, tuple)):
+        return type(value)(one(x) for x in value)
+    return one(value)
+
+
 def augment_params():
     e = cherrypy.request.db.query(Experimenter).filter(Experimenter.username == get_user()).first()
     roles = ["analysis", "production-shifter", "production", "superuser"]
@@ -250,6 +281,7 @@ def augment_params():
     # logit.log("jinja_env.globals: {}".format(str(root.jinja_env.globals)))
     # # DEBUG
     root.jinja_env.filters["urlencode"] = urlencode_filter
+    root.jinja_env.filters["keyword_format"] = keyword_format_filter
 
 
 def pidfile():

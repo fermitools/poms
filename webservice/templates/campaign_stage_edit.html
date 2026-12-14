@@ -598,7 +598,7 @@ $('#campaign_add_edit_form')
       var datasetValue = $("input[name='ae_dataset']").val();
       var datasetQueryValue = $("input[name='ae_dd_dataset_query']").val();
       var projectValue = $("input[name='ae_dd_project_id']").val();
-      var idleValue = $("input[name='ae_dd_idle_timeout]").val();
+      var idleValue = $("input[name='ae_dd_idle_timeout']").val();
       var worker_value = $("input[name='ae_dd_worker_timeout']").val();
       
       // Return true if at least one of the fields has a value
@@ -963,8 +963,8 @@ function add_campaign() {
 }
 
 
-$(document).ready(function(){
-  {% if jump_to_campaign %}
+{% if jump_to_campaign %}
+function jump_to_stage_editor() {
   var rows = $('#stagetable tr').length;
   var i;
   var stage_id;
@@ -974,11 +974,16 @@ $(document).ready(function(){
       edit_campaign(i);
     }
   }
-  {% else %}
-  if (`{{ data.message }}` != "None") {
-    $("#poms_message_data").text(`{{ data.message }}`);
-    $("#display_message_modal").modal('show');
-  }
+}
+{% endif %}
+
+$(document).ready(function(){
+  {% if data.message %}
+  $("#poms_message_data").text({{ data.message|tojson }});
+  {# after a failed save from campaign_stage_info, go back into that stage's editor once the message is closed #}
+  $("#display_message_modal").modal({ {% if jump_to_campaign %}onHidden: jump_to_stage_editor{% endif %} }).modal('show');
+  {% elif jump_to_campaign %}
+  jump_to_stage_editor();
   {% endif %}
 });
 
