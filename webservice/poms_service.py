@@ -551,16 +551,23 @@ class PomsService:
         t="campaign_stage_edit.html",
     )
     def campaign_stage_edit(self, ctx, **kwargs):
+        # An edit started from campaign_stage_info posts return_to_campaign.
+        # Treat it as jump_to_campaign too, so if the save fails the stage
+        # list still includes that stage and the page can reopen its editor.
+        if kwargs.get("return_to_campaign") and not kwargs.get("jump_to_campaign"):
+            kwargs["jump_to_campaign"] = kwargs["return_to_campaign"]
+
         data = self.stagesPOMS.campaign_stage_edit(ctx, **kwargs)
         if kwargs.get("pcl_call", "0") == "1" and data["message"]:
             raise cherrypy.HTTPError(400, data["message"])
 
         # If the add/edit failed (e.g. the commit was rolled back), don't
         # redirect away -- that silently discards the error and leaves the
-        # user looking at the unchanged stage.  Fall through and render the
-        # edit page, which shows data["message"].
+        # user looking at the unchanged stage.  Render the edit page, which
+        # shows data["message"] and then (via jump_to_campaign) reopens the
+        # stage's editor, still set to return to campaign_stage_info.
         if data.get("message"):
-            return {"data": data, "jquery_ui": False}
+            return {"data": data, "jquery_ui": False, "jump_to_campaign": kwargs.get("jump_to_campaign")}
 
         if kwargs.get("launch_test_job", None) and kwargs.get("ae_campaign_id", None):
             raise cherrypy.HTTPRedirect(

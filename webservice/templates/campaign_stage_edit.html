@@ -963,11 +963,8 @@ function add_campaign() {
 }
 
 
-$(document).ready(function(){
-  {% if data.message %}
-  $("#poms_message_data").text({{ data.message|tojson }});
-  $("#display_message_modal").modal('show');
-  {% elif jump_to_campaign %}
+{% if jump_to_campaign %}
+function jump_to_stage_editor() {
   var rows = $('#stagetable tr').length;
   var i;
   var stage_id;
@@ -977,6 +974,16 @@ $(document).ready(function(){
       edit_campaign(i);
     }
   }
+}
+{% endif %}
+
+$(document).ready(function(){
+  {% if data.message %}
+  $("#poms_message_data").text({{ data.message|tojson }});
+  {# after a failed save from campaign_stage_info, go back into that stage's editor once the message is closed #}
+  $("#display_message_modal").modal({ {% if jump_to_campaign %}onHidden: jump_to_stage_editor{% endif %} }).modal('show');
+  {% elif jump_to_campaign %}
+  jump_to_stage_editor();
   {% endif %}
 });
 
