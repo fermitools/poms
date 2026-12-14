@@ -324,7 +324,7 @@ class samweb_lite:
         return dims
 
     def get_metadata(self, experiment, filename):
-        base = "%s" % config.get("SAM", "sam_base").replace("web",experiment).replace("samsamdev","samdev"),
+        base = "%s" % config.get("SAM", "sam_base").replace("web",experiment).replace("samsamdev","samdev")
         url = "%s/sam/%s/api/files/name/%s/metadata?format=json" % (base, experiment, filename)
         res = requests.get(url, verify=False)
         try:
