@@ -373,6 +373,16 @@ all the time...
     <b>Dataset</b>: {{CampaignStage.dataset}}<br/>
     {% endif %}
     <b>Data Handling Service</b>: {{CampaignStage.campaign_obj.data_handling_service}}<br/>
+    {% if CampaignStage.campaign_obj.data_handling_service == "data_dispatcher" %}
+    {# same fields (and labels) as the data dispatcher part of the stage editor #}
+    <b>Dataset Query</b>: {{CampaignStage.data_dispatcher_dataset_query}}<br/>
+    <b>Project ID (Override)</b>: {{CampaignStage.data_dispatcher_project_id}}<br/>
+    <b>Virtual</b>: {{CampaignStage.data_dispatcher_project_virtual}}<br/>
+    <b>Stage Methodology</b>: {{CampaignStage.data_dispatcher_stage_methodology}}<br/>
+    <b>Recovery Mode</b>: {{CampaignStage.data_dispatcher_recovery_mode}}<br/>
+    <b>Idle Timeout</b>: {{CampaignStage.data_dispatcher_idle_timeout}}<br/>
+    <b>Worker Timeout (Override)</b>: {{CampaignStage.data_dispatcher_worker_timeout}}<br/>
+    {% endif %}
     <!-- <b>Software Version</b>: {{CampaignStage.software_version}}<br/> -->
     <!-- with campaign_keywords replacement -->
     {% set stage_version = CampaignStage.software_version|keyword_format(CampaignStage.campaign_obj.campaign_keywords) %}
@@ -390,11 +400,15 @@ all the time...
     <b>Test Param Overrides</b>: [{% for pair in CampaignStage.test_param_overrides %} <br/>&nbsp; {{pair}}  {% endfor %}] <br>
     {% endif %}
     <b>Split Type</b>: {{CampaignStage.cs_split_type}}<br/>
+    <b>Test Split Type</b>: {{CampaignStage.test_split_type}}<br/>
     {# currently unused
     <b>Split Dimensions</b>: {{CampaignStage.cs_split_dimensions}}<br/>
     #}
     <b>Last Split</b>: {{CampaignStage.cs_last_split}} <i class="large edit link blue icon" id="edit_last_split_modal_btn" onclick="showEditLastSplitModal()"></i><a href="{{pomspath}}/reset_campaign_split/{{session_experiment}}/{{session_role}}?campaign_stage_id={{CampaignStage.campaign_stage_id}}"><button class="mini ui button"><i class="fast backward icon"></i>Reset</button></a><br/>
     <b>Last Test Split</b>: {{CampaignStage.last_split_test}} <i class="large edit link blue icon" id="edit_last_split_test_modal_btn" onclick="showEditLastSplitTestModal()"></i><a href="{{pomspath}}/reset_campaign_split/{{session_experiment}}/{{session_role}}?campaign_stage_id={{CampaignStage.campaign_stage_id}}&test=true"><button class="mini ui button"><i class="fast backward icon"></i>Reset</button></a><br/>
+    <b>Completion Type</b>: {{CampaignStage.completion_type}}<br/>
+    <b>Completion %</b>: {{CampaignStage.completion_pct}}<br/>
+    <b>Default Clear Crontab</b>: {{CampaignStage.default_clear_cronjob}}<br/>
     <!-- <b>Active</b>: {{CampaignStage.active}} <br/> -->
     <b>Created</b>: {{CampaignStage.created}}<br/>
     <b>Creator</b>: {{Campaign_info.Experimenter.username}}<br/>
