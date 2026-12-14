@@ -964,7 +964,10 @@ function add_campaign() {
 
 
 $(document).ready(function(){
-  {% if jump_to_campaign %}
+  {% if data.message %}
+  $("#poms_message_data").text({{ data.message|tojson }});
+  $("#display_message_modal").modal('show');
+  {% elif jump_to_campaign %}
   var rows = $('#stagetable tr').length;
   var i;
   var stage_id;
@@ -973,11 +976,6 @@ $(document).ready(function(){
     if (stage_id == "{{jump_to_campaign}}") {
       edit_campaign(i);
     }
-  }
-  {% else %}
-  if (`{{ data.message }}` != "None") {
-    $("#poms_message_data").text(`{{ data.message }}`);
-    $("#display_message_modal").modal('show');
   }
   {% endif %}
 });

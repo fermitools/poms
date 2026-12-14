@@ -555,6 +555,13 @@ class PomsService:
         if kwargs.get("pcl_call", "0") == "1" and data["message"]:
             raise cherrypy.HTTPError(400, data["message"])
 
+        # If the add/edit failed (e.g. the commit was rolled back), don't
+        # redirect away -- that silently discards the error and leaves the
+        # user looking at the unchanged stage.  Fall through and render the
+        # edit page, which shows data["message"].
+        if data.get("message"):
+            return {"data": data, "jquery_ui": False}
+
         if kwargs.get("launch_test_job", None) and kwargs.get("ae_campaign_id", None):
             raise cherrypy.HTTPRedirect(
                 "%s/launch_jobs/%s/%s?campaign_stage_id=%s" % (self.path, ctx.experiment, ctx.role, kwargs.get("ae_campaign_id"))
