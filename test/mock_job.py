@@ -133,7 +133,7 @@ class mock_job:
 
     def run(self, submission_id, i, n_jobs, fileflag=False, dataset=None, projname=None, exit_code=0):
 
-        jid = str(int(time.time()) + i / 10.0) + "@%s" % config.get("FNAL", "fakebatch1"),
+        jid = str(int(time.time()) + i / 10.0) + "@%s" % config.get("FNAL", "fakebatch1")
         self.jids.append(jid)
 
         logger.info("launching fake job id %s" % jid)
