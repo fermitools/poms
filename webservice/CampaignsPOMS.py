@@ -1451,6 +1451,32 @@ class CampaignsPOMS:
         return json.dumps(data)
         
 
+    # h3. save_campaign helpers
+    # look up by name in this experiment, falling back to shared samdev ones
+    def _find_login_setup_id(self, ctx, name):
+        return (
+            ctx.db.query(LoginSetup.login_setup_id)
+            .filter(LoginSetup.experiment == ctx.experiment)
+            .filter(LoginSetup.name == name)
+            .scalar()
+            or ctx.db.query(LoginSetup.login_setup_id)
+            .filter(LoginSetup.experiment == "samdev")
+            .filter(LoginSetup.name == name)
+            .scalar()
+        )
+
+    def _find_job_type_id(self, ctx, name):
+        return (
+            ctx.db.query(JobType.job_type_id)
+            .filter(JobType.experiment == ctx.experiment)
+            .filter(JobType.name == name)
+            .scalar()
+            or ctx.db.query(JobType.job_type_id)
+            .filter(JobType.experiment == "samdev")
+            .filter(JobType.name == name)
+            .scalar()
+        )
+
     # h3. save_campaign
     def save_campaign(self, ctx, replace=False, pcl_call=0, *args, **kwargs):
 
@@ -1554,6 +1580,28 @@ class CampaignsPOMS:
         logit.log("campaign data: %s" % campaign)
         selected_data_handler = defaults.get("data_handling_service", "sam")
         logit.log("selected_data_handler: %s" % selected_data_handler)
+
+        # Check every stage's login setup and job type *before* changing
+        # anything below: the campaign itself and removed stages are committed
+        # before the stage loop, so bailing out inside the loop used to leave
+        # a half-saved campaign.  Report all problems at once.
+        missing = []
+        for stage in stages:
+            if stage.get("id", "").startswith("campaign "):
+                continue
+            sform = stage.get("form") or {}
+            # same "stage value, else campaign default" rule as the stage loop
+            login_setup = sform.get("login_setup") or defaults.get("login_setup")
+            job_type = sform.get("job_type") or defaults.get("job_type")
+            if not self._find_login_setup_id(ctx, login_setup):
+                missing.append(f"Error: stage '{stage.get('label')}': LoginSetup '{login_setup}' not found!")
+            if not self._find_job_type_id(ctx, job_type):
+                missing.append(f"Error: stage '{stage.get('label')}': JobType '{job_type}' not found!")
+        if missing:
+            logit.log("save_campaign: not saving, missing references: %s" % missing)
+            cherrypy.response.status = 400
+            return {"status": "400 Bad Request", "message": message + missing + ["Campaign was not saved."]}
+
         the_campaign = ctx.db.query(Campaign).filter(Campaign.name == c_old_name, Campaign.experiment == ctx.experiment).scalar()
         if the_campaign:
             # the_campaign.defaults = defaults    # Store the defaults unconditionally as they may be not stored yet
@@ -1708,34 +1756,22 @@ class CampaignsPOMS:
 
             stage_type = form.pop("stage_type", "regular")
 
-            login_setup_id = (
-                ctx.db.query(LoginSetup.login_setup_id)
-                .filter(LoginSetup.experiment == ctx.experiment)
-                .filter(LoginSetup.name == login_setup)
-                .scalar()
-                or ctx.db.query(LoginSetup.login_setup_id)
-                .filter(LoginSetup.experiment == "samdev")
-                .filter(LoginSetup.name == login_setup)
-                .scalar()
-            )
+            # already checked above, before anything was committed; these
+            # remain as a safety net
+            login_setup_id = self._find_login_setup_id(ctx, login_setup)
             if not login_setup_id:
                 logit.log("save_campaign: Error: bailing on not login_setup_id login_id '%s'" % login_setup)
                 message.append(f"Error: LoginSetup '{login_setup}' not found! Campaign is incomplete!")
+                ctx.db.rollback()
+                cherrypy.response.status = 400
                 return {"status": "400 Bad Request", "message": message}
 
-            job_type_id = (
-                ctx.db.query(JobType.job_type_id)
-                .filter(JobType.experiment == ctx.experiment)
-                .filter(JobType.name == job_type)
-                .scalar()
-                or ctx.db.query(JobType.job_type_id)
-                .filter(JobType.experiment == "samdev")
-                .filter(JobType.name == job_type)
-                .scalar()
-            )
+            job_type_id = self._find_job_type_id(ctx, job_type)
             if not job_type_id:
                 logit.log("save_campaign: Error bailing on not job_type_id: job_type: '%s'" % job_type)
                 message.append(f"Error: JobType '{job_type}' not found! Campaign is incomplete!")
+                ctx.db.rollback()
+                cherrypy.response.status = 400
                 return {"status": "400 Bad Request", "message": message}
 
             logit.log("save_campaign: for stage loop: here1")
