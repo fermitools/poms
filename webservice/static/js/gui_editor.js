@@ -2309,10 +2309,32 @@ function getURLParameter(name) {
 gui_editor.prototype.save_state = function () {
     var sb = document.getElementById("savebusy");
     sb.innerHTML = "Saving...";
+    const reload = () => {
+        const args = mwm_utils.getSearchParams();
+        const base = mwm_utils.getBaseURL();
+        console.log(["args:", args, "base:", base]);
+        const campaign = getURLParameter('campaign');
+        const campaign_id= getURLParameter('campaign_id');
+        const experiment = this.state['campaign']['experiment'];
+        const role = this.state['campaign']['poms_role'];
+        location.href = `${base}gui_wf_edit/${experiment}/${role}?campaign=${campaign}&campaign_id=${campaign_id}`;
+    };
     this.exportNetwork()
         .done((data, textStatus, jqXHR) => {
             sb.innerHTML = "";
             gui_editor.unmodified();
+            // save_campaign returns message "OK", or a list of warnings
+            // (e.g. a job type or login setup that already existed and
+            // was left unchanged) -- show those rather than dropping them
+            const warnings = (data && Array.isArray(data.message)) ? data.message : [];
+            if (warnings.length) {
+                swal({
+                    type: 'warning',
+                    title: 'Saved, with warnings',
+                    text: warnings.join('\n'),
+                }).then(reload);
+                return;
+            }
             swal({
                 // position: 'top-end',
                 type: 'success',
@@ -2320,16 +2342,12 @@ gui_editor.prototype.save_state = function () {
                 showConfirmButton: false,
                 timer: 1500
             });
-            setTimeout(() => {
-                const args = mwm_utils.getSearchParams();
-                const base = mwm_utils.getBaseURL();
-                console.log(["args:", args, "base:", base]);
-                const campaign = getURLParameter('campaign');
-                const campaign_id= getURLParameter('campaign_id');
-                const experiment = this.state['campaign']['experiment'];
-                const role = this.state['campaign']['poms_role'];
-                location.href = `${base}gui_wf_edit/${experiment}/${role}?campaign=${campaign}&campaign_id=${campaign_id}`;
-            }, 1500);
+            setTimeout(reload, 1500);
+        })
+        .fail(() => {
+            // make_poms_call has already shown the error; leave the editor
+            // as it is (still marked modified) so nothing is lost
+            sb.innerHTML = "Not saved";
         });
 }
 
@@ -2623,6 +2641,13 @@ wf_uploader.prototype.make_poms_call = function (name, args, completed) {
         .fail(
             (jqXHR, textStatus, errorThrown) => {
                 var p, resp;
+                // JSON error responses (e.g. save_campaign's 400) carry a
+                // "message" string or list: show it instead of a generic Oops
+                const msg = jqXHR && jqXHR.responseJSON && jqXHR.responseJSON.message;
+                if (msg) {
+                    alert("Oops! Something went wrong!\n" + (Array.isArray(msg) ? msg.join('\n') : msg));
+                    return;
+                }
                 if (jqXHR && jqXHR.responseText) {
                     p = jqXHR.responseText.indexOf('>Traceback');
                     if (p > 0) {
